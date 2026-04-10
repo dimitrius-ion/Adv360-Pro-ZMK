@@ -1,88 +1,187 @@
+/*
+ * Kinesis Advantage 360 Pro — ZMK keymap
+ *
+ * Layer 0 (BASE):  QWERTY with home row mods (GACS/SCAG)
+ * Layer 1 (SYM):   Symbols left, numpad right
+ * Layer 2 (NAV):   Media left, navigation right
+ * Layer 3 (MOD):   Bluetooth, bootloader, backlight (Kinesis default)
+ *
+ * Thumb keys: tap = Layer 1 (SYM), hold = Layer 2 (NAV)
+ *
+ * Home row mods use bilateral "hold-trigger-key-positions" so that
+ * left-hand mods only fire when a right-hand key interrupts and
+ * vice versa, virtually eliminating misfires during fast typing.
+ *
+ * Deploy: fork KinesisCorporation/Adv360-Pro-ZMK, replace
+ *         config/adv360.keymap with this file, push, let the
+ *         GitHub Action build firmware, flash both halves.
+ */
+
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/rgb.h>
-#include <dt-bindings/zmk/stp.h>
 #include <dt-bindings/zmk/backlight.h>
-#include <dt-bindings/zmk/pointing.h>
+
+/* ── Layer indices ──────────────────────────────────────────────── */
+#define BASE 0
+#define SYM  1
+#define NAV  2
+#define MOD  3
+
+/* ── Key position indices (76 keys, 0-75) ──────────────────────── *
+ *                                                                   *
+ * ╭──────────────────────────────┬──────────────────────────────╮   *
+ * │  0   1   2   3   4   5   6  │  7   8   9  10  11  12  13   │   *
+ * │ 14  15  16  17  18  19  20  │ 21  22  23  24  25  26  27   │   *
+ * │ 28  29  30  31  32  33  34  35  36  37  38  39  40  41  42  │  *
+ * │ 43  44  45  46  47  48  ╭───┴───╮ 49  50  51  52  53  54   │   *
+ * │ 55  56  57  58  59 ╭────╯       ╰────╮ 60  61  62  63  64  │   *
+ * ╰────────────────────┼────────┬────────┼─────────────────────╯   *
+ *                  ╭───╯ 65  66 │ 67  68 ╰───╮                     *
+ *                  │ 69  70  71 │ 72  73  74  │                     *
+ *                  ╰───────╮ 74 │ 75 ╭────────╯                    *
+ *                          ╰────┴────╯                              *
+ *                                                                   *
+ * Named positions (from cosmicbuffalo/adv360pro_keypos.h):          *
+ *   Left number:  LN5=0  LN4=1  LN3=2  LN2=3  LN1=4  LN0=5       *
+ *   Left top:     LT5=14 LT4=15 LT3=16 LT2=17 LT1=18 LT0=19      *
+ *   Left middle:  LM5=28 LM4=29 LM3=30 LM2=31 LM1=32 LM0=33      *
+ *   Left bottom:  LB5=43 LB4=44 LB3=45 LB2=46 LB1=47 LB0=48      *
+ *   Right number: RN0=8  RN1=9  RN2=10 RN3=11 RN4=12 RN5=13       *
+ *   Right top:    RT0=22 RT1=23 RT2=24 RT3=25 RT4=26 RT5=27        *
+ *   Right middle: RM0=36 RM1=37 RM2=38 RM3=39 RM4=40 RM5=41       *
+ *   Right bottom: RB0=48 RB1=49 RB2=50 RB3=51 RB4=52 RB5=53       *
+ *   Left thumbs:  LH1=68 LH0=69 LH2=74                            *
+ *   Right thumbs: RH0=72 RH1=73 RH2=75                             *
+ * ────────────────────────────────────────────────────────────────── */
+
+/* positions for bilateral hold-trigger filtering */
+#define KEYS_L 0 1 2 3 4 5 14 15 16 17 18 19 28 29 30 31 32 33 43 44 45 46 47 48
+#define KEYS_R 8 9 10 11 12 13 22 23 24 25 26 27 36 37 38 39 40 41 49 50 51 52 53 54
+#define THUMBS 68 69 74 72 73 75
 
 / {
     behaviors {
-      #include "macros.dtsi"
-      #include "version.dtsi"
+        /*
+         * Home row mods — left hand.
+         * Hold fires only when a RIGHT-hand key (or thumb) interrupts.
+         */
+        hml: homerow_mod_left {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "balanced";
+            tapping-term-ms = <280>;
+            quick-tap-ms = <175>;
+            require-prior-idle-ms = <150>;
+            bindings = <&kp>, <&kp>;
+            hold-trigger-key-positions = <KEYS_R THUMBS>;
+            hold-trigger-on-release;
+        };
 
-      hm: homerow_mods {
-          compatible = "zmk,behavior-hold-tap";
-          label = "HOMEROW_MODS";
-          #binding-cells = <2>;
-          tapping-term-ms = <200>;
-          quick_tap_ms = <175>;
-          flavor = "tap-preferred";
-          bindings = <&kp>, <&kp>;
-      };
-    };
+        /*
+         * Home row mods — right hand.
+         * Hold fires only when a LEFT-hand key (or thumb) interrupts.
+         */
+        hmr: homerow_mod_right {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "balanced";
+            tapping-term-ms = <280>;
+            quick-tap-ms = <175>;
+            require-prior-idle-ms = <150>;
+            bindings = <&kp>, <&kp>;
+            hold-trigger-key-positions = <KEYS_L THUMBS>;
+            hold-trigger-on-release;
+        };
 
-  keymap {
-    compatible = "zmk,keymap";
-
-    default_layer {
-      display-name = "Base";
-      bindings = <
-        &kp EQUAL &kp N1    &kp N2   &kp N3   &kp N4     &kp N5 &tog 1                                                           &mo 3 &kp N6 &kp N7 &kp N8    &kp N9   &kp N0   &kp MINUS
-        &kp TAB   &kp Q     &kp W    &kp E    &kp R      &kp T  &none                                                            &none &kp Y  &kp U  &kp I     &kp O    &kp P    &kp BSLH
-        &kp ESC   &kp A     &kp S    &kp D    &kp F      &kp G  &none           &kp LCTRL &kp LALT &kp LGUI  &kp RCTRL           &none &kp H  &kp J  &kp K     &kp L    &kp SEMI &kp SQT
-        &kp LSHFT &kp Z     &kp X    &kp C    &kp V      &kp B                            &kp HOME &kp PG_UP                           &kp N  &kp M  &kp COMMA &kp DOT  &kp FSLH &kp RSHFT
-        &mo 2     &kp GRAVE &kp CAPS &kp LEFT &kp RIGHT                &kp BSPC &kp DEL   &kp END  &kp PG_DN &kp ENTER &kp SPACE              &kp UP &kp DOWN  &kp LBKT &kp RBKT &mo 2
-      >;
-    };
-    keypad {
-      display-name = "Kp";
-      bindings = <
-        &kp EQUAL &kp N1    &kp N2   &kp N3   &kp N4     &kp N5 &trans                                                           &mo 3 &kp N6 &kp KP_NUM &kp KP_EQUAL &kp KP_DIVIDE &kp KP_MULTIPLY &kp MINUS
-        &kp TAB   &kp Q     &kp W    &kp E    &kp R      &kp T  &none                                                            &none &kp Y  &kp KP_N7  &kp KP_N8    &kp KP_N9     &kp KP_MINUS    &kp BSLH
-        &kp ESC   &kp A     &kp S    &kp D    &kp F      &kp G  &none           &kp LCTRL &kp LALT &kp LGUI  &kp RCTRL           &none &kp H  &kp KP_N4  &kp KP_N5    &kp KP_N6     &kp KP_PLUS     &kp SQT
-        &kp LSHFT &kp Z     &kp X    &kp C    &kp V      &kp B                            &kp HOME &kp PG_UP                           &kp N  &kp KP_N1  &kp KP_N2    &kp KP_N3     &kp KP_ENTER    &kp RSHFT
-        &mo 2     &kp GRAVE &kp CAPS &kp LEFT &kp RIGHT                &kp BSPC &kp DEL   &kp END  &kp PG_DN &kp ENTER &kp KP_N0              &kp UP     &kp DOWN     &kp KP_DOT    &kp RBKT        &mo 2
-      >;
-    };
-    fn {
-      display-name = "Fn";
-      bindings = <
-        &kp F1 &kp F2 &kp F3 &kp F4 &kp F5 &kp F6 &tog 1                                           &mo 3 &kp F7 &kp F8 &kp F9 &kp F10 &kp F11 &kp F12
-        &trans &trans &trans &trans &trans &trans  &none                                           &none &trans &trans &trans &trans  &trans  &trans
-        &trans &trans &trans &trans &trans &trans  &none        &trans &trans &trans &trans        &none &trans &trans &trans &trans  &trans  &trans
-        &trans &trans &trans &trans &trans &trans                      &trans &trans                     &trans &trans &trans &trans  &trans  &trans
-        &trans &trans &trans &trans &trans               &trans &trans &trans &trans &trans &trans              &trans &trans &trans  &trans  &trans
-      >;
-    };
-    mod {
-      display-name = "Mod";
-      bindings = <
-        &none &bt BT_SEL 0 &bt BT_SEL 1 &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4 &none                                                                     &trans                 &none        &none        &none        &none &none &none
-        &none &none        &none        &none        &none        &none        &bootloader                                                               &bootloader            &none        &none        &none        &none &none &none
-        &studio_unlock &none        &none        &none        &none        &none        &none                   &none &none &bt BT_CLR &none                      &stp STP_BAT &none        &none        &none        &none &none &none
-        &none &none        &none        &none        &macro_ver   &none                                      &none &none                                                        &none        &none        &none        &none &none &none
-        &none &none        &none        &none        &none                                       &none &none &none &none      &bl BL_TOG &rgb_ug RGB_TOG                                     &bl BL_INC   &bl BL_DEC   &none &none &none
-      >;
-    };
-    extra1 { 
-      display-name = "Red";    
-      status = "reserved";
+        /*
+         * Thumb layer-tap: tap = SYM (layer 1), hold = NAV (layer 2).
+         * Balanced so that press-and-release-another-key triggers hold.
+         */
+        thumb_lt: thumb_layer_tap {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "balanced";
+            tapping-term-ms = <200>;
+            quick-tap-ms = <175>;
+            bindings = <&mo>, <&tog>;
+        };
     };
 
-    extra2 { 
-      display-name = "Purple";    
-      status = "reserved";
-    };
+    keymap {
+        compatible = "zmk,keymap";
 
-    extra3 { 
-      display-name = "Cyan";    
-      status = "reserved";
-    };
+        /* ── Layer 0: QWERTY + home row mods ──────────────────────
+         *
+         * Home row: A=Super  S=Alt  D=Shift  F=Ctrl
+         *           J=Ctrl   K=Shift  L=Alt  ;=Super
+         *
+         * Bottom-left / bottom-right corners: thumb_lt NAV SYM
+         *   tap  = toggle SYM (layer 1)
+         *   hold = momentary NAV (layer 2)
+         */
+        base_layer {
+            display-name = "Base";
+            bindings = <
+                &kp EQUAL    &kp N1          &kp N2         &kp N3          &kp N4          &kp N5    &tog SYM                                                                           &mo MOD   &kp N6    &kp N7          &kp N8          &kp N9         &kp N0          &kp MINUS
+                &kp TAB      &kp Q           &kp W          &kp E           &kp R           &kp T     &none                                                                              &none     &kp Y     &kp U           &kp I           &kp O          &kp P           &kp BSLH
+                &kp ESC      &hml LGUI A     &hml LALT S    &hml LSHFT D    &hml LCTRL F    &kp G     &none             &kp LCTRL  &kp LALT   &kp LGUI   &kp RCTRL                      &none     &kp H     &hmr RCTRL J    &hmr RSHFT K    &hmr RALT L    &hmr RGUI SEMI  &kp SQT
+                &kp LSHFT    &kp Z           &kp X          &kp C           &kp V           &kp B                                  &kp HOME   &kp PG_UP                                            &kp N     &kp M           &kp COMMA       &kp DOT        &kp FSLH        &kp RSHFT
+                &thumb_lt NAV SYM &kp GRAVE  &kp CAPS       &kp LEFT        &kp RIGHT                         &kp BSPC  &kp DEL   &kp END    &kp PG_DN  &kp ENTER  &kp SPACE                                &kp UP          &kp DOWN        &kp LBKT       &kp RBKT        &thumb_lt NAV SYM
+            >;
+        };
 
-    extra4 { 
-      display-name = "Yellow";    
-      status = "reserved";
+        /* ── Layer 1: Symbols (left) + Numpad (right) ────────────
+         *
+         * Left hand symbols match the Voyager Sym+Num positions:
+         *   top:    !  @  {  }  %
+         *   home:   ^  &  (  )  $
+         *   bottom: ~  `  [  ]  #
+         *
+         * Right hand is a full numpad.
+         */
+        sym_layer {
+            display-name = "Sym";
+            bindings = <
+                &kp F1       &kp F2          &kp F3         &kp F4          &kp F5          &kp F6    &trans                                                                             &mo MOD   &kp F7    &kp F8          &kp F9          &kp F10        &kp F11         &kp F12
+                &trans       &kp EXCL        &kp AT         &kp LBRC        &kp RBRC        &kp PRCNT &none                                                                              &none     &kp EQUAL &kp N7          &kp N8          &kp N9         &kp KP_MINUS    &trans
+                &trans       &kp CARET       &kp AMPS       &kp LPAR        &kp RPAR        &kp DLLR  &none             &trans     &trans     &trans     &trans                          &none     &kp STAR  &kp N4          &kp N5          &kp N6         &kp KP_PLUS     &trans
+                &trans       &kp TILDE       &kp GRAVE      &kp LBKT        &kp RBKT        &kp HASH                               &trans     &trans                                               &kp N0    &kp N1          &kp N2          &kp N3         &kp KP_ENTER    &trans
+                &trans       &trans          &trans         &trans          &trans                              &trans    &trans     &trans     &trans     &trans     &trans                                     &trans          &trans          &kp KP_DOT     &trans          &trans
+            >;
+        };
+
+        /* ── Layer 2: Media (left) + Navigation (right) ──────────
+         *
+         * Left hand: media controls on home row, brightness on top.
+         * Right hand: vim-style HJKL arrows, Home/End/PgUp/PgDn.
+         */
+        nav_layer {
+            display-name = "Nav";
+            bindings = <
+                &trans       &trans          &trans         &trans          &trans          &trans    &trans                                                                               &mo MOD   &trans    &trans          &trans          &trans         &trans          &trans
+                &trans       &trans          &trans         &kp C_BRI_UP   &trans          &trans    &none                                                                                &none     &trans    &kp HOME        &kp UP          &kp END        &kp PG_UP       &trans
+                &trans       &kp C_PREV      &kp C_VOL_DN  &kp C_VOL_UP   &kp C_NEXT      &trans    &none             &trans     &trans     &trans     &trans                           &none     &trans    &kp LEFT        &kp DOWN        &kp RIGHT      &kp PG_DN       &trans
+                &trans       &trans          &kp C_MUTE    &kp C_BRI_DN   &kp C_PP        &trans                                 &trans     &trans                                                &trans    &kp BSPC        &kp DEL         &kp INS        &trans          &trans
+                &trans       &trans          &trans         &trans         &trans                             &trans    &trans     &trans     &trans     &trans     &trans                                     &trans          &trans          &trans         &trans          &trans
+            >;
+        };
+
+        /* ── Layer 3: Mod — Bluetooth, bootloader, backlight ─────
+         *
+         * Matches the Kinesis default mod layer for BT profile
+         * selection, bootloader entry, and LED control.
+         */
+        mod_layer {
+            display-name = "Mod";
+            bindings = <
+                &none        &bt BT_SEL 0    &bt BT_SEL 1   &bt BT_SEL 2    &bt BT_SEL 3    &bt BT_SEL 4 &none                                                                        &trans    &none     &none           &none           &none          &none           &none
+                &none        &none           &none          &none           &none           &none     &bootloader                                                                        &bootloader &none   &none           &none           &none          &none           &none
+                &none        &none           &none          &none           &none           &none     &none             &none      &none      &bt BT_CLR &none                            &none     &none     &none           &none           &none          &none           &none
+                &none        &none           &none          &none           &none           &none                                  &none      &none                                                 &none     &none           &none           &none          &none           &none
+                &none        &none           &none          &none           &none                              &none     &none     &none      &none      &bl BL_TOG &rgb_ug RGB_TOG                            &bl BL_INC      &bl BL_DEC      &none          &none           &none
+            >;
+        };
     };
-  };
 };
